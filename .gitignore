@@ -1,0 +1,7 @@
+.venv/
+bin/
+build/
+dist/
+*.spec
+__pycache__/
+cookies*.txt

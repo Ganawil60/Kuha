@@ -1,0 +1,6 @@
+yt-dlp[default,curl-cffi]
+customtkinter
+pillow
+deno
+static-ffmpeg
+gallery-dl

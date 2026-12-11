@@ -1,0 +1,41 @@
+# Builds KuhaSetup.exe on a Windows machine at GitHub. Run it from the Actions tab
+# ("Run workflow"), or push a tag like v1.1.0 to also attach it to a Release.
+name: Build Windows installer
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+      - name: Build Kuha.exe
+        shell: cmd
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --upgrade -r requirements.txt pyinstaller
+          python -m pip install --upgrade --pre "yt-dlp[default]"
+          python fetch_tools.py
+          python make_icon.py
+          pyinstaller --noconfirm --clean --onefile --windowed --name Kuha --icon assets\kuha.ico --add-data "assets;assets" --add-binary "bin\ffmpeg.exe;bin" --add-binary "bin\ffprobe.exe;bin" --add-binary "bin\deno.exe;bin" --collect-all customtkinter --collect-all yt_dlp --collect-all yt_dlp_ejs --collect-all curl_cffi --collect-all gallery_dl kuha.py
+      - name: Build installer
+        shell: cmd
+        run: '"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" Kuha.iss'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KuhaSetup
+          path: dist/KuhaSetup.exe
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/KuhaSetup.exe
